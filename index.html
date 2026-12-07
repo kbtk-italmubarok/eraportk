@@ -321,7 +321,7 @@ var __values = (this && this.__values) || function(o) {
 (function () {
     var _this = this;
     var Q = function (s) { return document.querySelector(s); };
-    var LV = ['Sangat Baik', 'Baik', 'Cukup Baik', 'Perlu Dilatih'];
+    var LV = ['Berkembang Sangat Baik', 'Berkembang Sesuai Harapan', 'Mulai Berkembang', 'Belum Berkembang'];
     var DIM = ['Keimanan dan Ketakwaan terhadap Tuhan YME', 'Kewargaan', 'Penalaran Kritis', 'Kreativitas', 'Kolaborasi', 'Kemandirian', 'Kesehatan', 'Komunikasi'];
     var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var MENU = [['dash', '&#127968;', 'Dashboard'], ['guru', '&#128105;&#8205;&#127979;', 'Data Guru', 1], ['siswa', '&#129490;', 'Data Siswa'], ['kel', '&#127979;', 'Kelompok & Ekstra', 1], ['ref', '&#127991;&#65039;', 'Data Referensial', 1], ['cp', '&#127919;', 'Capaian Pembelajaran', 1], ['kokur', '&#127912;', 'Kokurikuler', 1], ['ekstra', '&#9917;', 'Ekstrakurikuler', 1], ['ukur', '&#128207;', 'Input TB & BB'], ['hadir', '&#128197;', 'Input Kehadiran'], ['input', '&#9999;&#65039;', 'Input Rapor'], ['cetak', '&#128424;&#65039;', 'Cetak Rapor'], ['arsip', '&#128194;', 'Lihat Arsip'], ['set', '&#9881;&#65039;', 'Pengaturan']];
@@ -742,10 +742,21 @@ var __values = (this && this.__values) || function(o) {
     }
     function crud(o) {
         var redo = function () { return go(CUR); }, ro = o.ro;
-        var rows = o.rows.map(function (r) { return ro ? o.cell(r) : __spreadArray(__spreadArray([], __read(o.cell(r)), false), ["<button class=\"ib\" onclick=\"".concat(fn(function () { return openRow(o.sheet, o.cols, r, redo); }), "\">\u270F\uFE0F</button>") + (o.del === false ? '' : "<button class=\"ib\" onclick=\"".concat(fn(function () { return remove(o.sheet, r.id, redo); }), "\">\uD83D\uDDD1\uFE0F</button>"))], false); });
+        var rows = o.rows.map(function (r) { return ro ? o.cell(r) : __spreadArray(__spreadArray([], __read(o.cell(r)), false), ["<button class=\"ib\" onclick=\"".concat(fn(function () { return openRow(o.sheet, o.cols, r, redo); }), "\">\u270F\uFE0F</button>") + (o.extra ? o.extra(r) : '') + (o.del === false ? '' : "<button class=\"ib\" onclick=\"".concat(fn(function () { return remove(o.sheet, r.id, redo); }), "\">\uD83D\uDDD1\uFE0F</button>"))], false); });
         return "".concat(o.add === false ? '' : "<button class=\"btn lf\" onclick=\"".concat(fn(function () { return openRow(o.sheet, o.cols, null, redo); }), "\">\u2795 Tambah</button>")).concat(table(ro ? o.heads : __spreadArray(__spreadArray([], __read(o.heads), false), ['Aksi'], false), rows));
     }
     var isL = function (k) { return /lulus/i.test((k && k.nama) || ''); };
+    /* Tandai siswa lulus: pindah ke kelompok Lulus (dibuat otomatis bila belum ada), dengan persetujuan lebih dulu */
+    function tandaiLulus(s, done) {
+        return askOk('Tandai siswa lulus?', 'Siswa <b>' + esc(s.nama) + '</b> akan dipindahkan ke kelompok <b>Lulus</b> dan tidak akan tampil lagi di Ekstrakurikuler, Input TB &amp; BB, Input Kehadiran, Input Rapor, dan Cetak Rapor. Lanjutkan?', 'Ya, tandai lulus', '').then(function (y) {
+            if (!y) return;
+            var L = D.Kelompok.find(isL);
+            var p = L ? Promise.resolve(L.id) : api('save', { sheet: 'Kelompok', row: { nama: 'Lulus', fase: '-' } });
+            return p.then(function (kid) { return api('save', { sheet: 'Siswa', row: Object.assign({}, s, { kelompok: kid }) }); })
+                .then(function () { return reload(); })
+                .then(function () { toast(s.nama + ' ditandai lulus'); done(); });
+        });
+    }
     var aktifK = function () { return D.Kelompok.filter(function (k) { return !isL(k); }); };
     var aktifS = function () { return D.Siswa.filter(function (s) { var k = D.Kelompok.find(function (x) { return x.id == s.kelompok; }); return !!k && !isL(k); }); };
     var PR = {};
@@ -808,7 +819,7 @@ var __values = (this && this.__values) || function(o) {
         var adm = U.role === 'admin', f = curK('siswa', true);
         var cols = [{ k: 'nama', l: 'Nama Lengkap' }, { k: 'panggilan', l: 'Nama Panggilan' }, { k: 'tempat_lahir', l: 'Tempat Lahir' }, { k: 'tgl_lahir', l: 'Tanggal Lahir', t: 'date' }, { k: 'jk', l: 'Jenis Kelamin', t: 'select', o: [{ v: 'Laki-laki', l: 'Laki-laki' }, { v: 'Perempuan', l: 'Perempuan' }] }, { k: 'anak_ke', l: 'Anak ke', t: 'number' }, { k: 'jml_saudara', l: 'Jumlah Saudara', t: 'number' }, { k: 'tgl_masuk', l: 'Tanggal Masuk', t: 'date' }, { k: 'kelompok', l: 'Kelompok', t: 'select', o: kOpts() }, { k: 'ayah', l: 'Nama Ayah' }, { k: 'ibu', l: 'Nama Ibu' }, { k: 'kerja_ayah', l: 'Pekerjaan Ayah' }, { k: 'kerja_ibu', l: 'Pekerjaan Ibu' }, { k: 'nis', l: 'Nomor Induk Sekolah (NIS)' }, { k: 'nisn', l: 'NISN' }, { k: 'nik', l: 'NIK' }, { k: 'agama', l: 'Agama', t: 'select', o: ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu'].map(function (a) { return { v: a, l: a }; }) }, { k: 'ortu_jalan', l: 'Alamat Orang Tua: Jalan' }, { k: 'ortu_rtrw', l: 'RT / RW (mis. 03/03)' }, { k: 'ortu_telp', l: 'Telepon/HP Orang Tua' }, { k: 'ortu_desa', l: 'Desa/Kelurahan' }, { k: 'ortu_kec', l: 'Kecamatan' }, { k: 'ortu_kab', l: 'Kabupaten/Kota' }, { k: 'ortu_prov', l: 'Provinsi' }];
         var tools = adm ? "<button class=\"btn gr\" onclick=\"".concat(fn(dlTemplate), "\">&#11015;&#65039; Template Excel</button><label class=\"btn gr\" style=\"display:inline-block;cursor:pointer\">&#11014;&#65039; Impor Excel<input type=\"file\" accept=\".xlsx\" hidden onchange=\"").concat(fn(imporSiswa), "\"></label>") : '';
-        set('Data Siswa', selK('siswa', true) + tools + crud({ sheet: 'Siswa', cols: cols, rows: D.Siswa.filter(function (s) { return !f || s.kelompok == f; }), ro: !adm, add: adm, del: adm, heads: ['Nama', 'L/P', 'Tempat, Tanggal Lahir', 'Kelompok', 'Orang Tua'],
+        set('Data Siswa', selK('siswa', true) + tools + crud({ sheet: 'Siswa', cols: cols, rows: D.Siswa.filter(function (s) { return !f || s.kelompok == f; }), ro: !adm, add: adm, del: adm, extra: function (s) { return isL(D.Kelompok.find(function (k) { return k.id == s.kelompok; })) ? '' : "<button class=\"ib\" title=\"Tandai lulus\" onclick=\"".concat(fn(function () { return tandaiLulus(s, function () { return go(CUR); }); }), "\">\uD83C\uDF93</button>"); }, heads: ['Nama', 'L/P', 'Tempat, Tanggal Lahir', 'Kelompok', 'Orang Tua'],
             cell: function (s) { return [esc(s.nama) + (s.panggilan ? '<br><small style="color:var(--mut)">' + esc(s.panggilan) + '</small>' : ''), s.jk === 'Laki-laki' ? 'L' : (s.jk === 'Perempuan' ? 'P' : '-'), esc(s.tempat_lahir || '-') + (s.tgl_lahir ? ', ' + tgl(s.tgl_lahir) : ''), esc(kn(s.kelompok)), esc([s.ayah, s.ibu].filter(Boolean).join(' / ') || '-')]; } }));
     };
     P.kel = function () { var tipL = D.Kelompok.some(isL) ? '' : "<div class=\"card c3\"><b>&#127891; Kelompok Lulus</b><p style=\"margin:6px 0\">Siswa yang dipindahkan ke kelompok <b>Lulus</b> tidak tampil di Ekstrakurikuler, Input TB &amp; BB, Input Kehadiran, Input Rapor, dan Cetak Rapor.</p><button class=\"btn\" onclick=\"".concat(fn(function () { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
@@ -1211,7 +1222,7 @@ var __values = (this && this.__values) || function(o) {
         var d = RP[key(s)] || {}, X = D.Ref, kl = D.Kelompok.find(function (k) { return k.id == s.kelompok; }) || {}, cps = D.CP.filter(function (c) { return c.kelompok == s.kelompok; }), els = __spreadArray([], __read(new Set(cps.map(function (c) { return c.elemen; }))), false);
         var guru = (D.Users.find(function (u) { return String(u.kelas).split(',').includes(String(s.kelompok)); }) || {}).nama || '';
         var ph = function (a) { return a && a.length ? '<tr><td colspan="2" class="imc"><div class="im">' + a.map(function (f) { return '<img src="' + img(f) + '">'; }).join('') + '</div></td></tr>' : ''; };
-        var LVL = ['sangat baik', 'baik', 'cukup baik', 'perlu dilatih'];
+        var LVL = ['berkembang sangat baik', 'berkembang sesuai harapan', 'mulai berkembang', 'belum berkembang'];
         /* deskripsi: Ananda + nama siswa + centangan + CP */
         var desc = function (e) { var t = cps.filter(function (c) { return c.elemen === e && d.cp && d.cp[c.id] !== undefined && LVL[d.cp[c.id]]; }).map(function (c) { var cp = String(c.cp).trim().replace(/^dalam\s+/i, ''); while (cp && /[.\s]/.test(cp.slice(-1)))
             cp = cp.slice(0, -1); return 'Ananda ' + esc(nick(s)) + ' ' + LVL[d.cp[c.id]] + ' dalam ' + esc(cp) + '.'; }); return t.length ? t.join(' ') : '-'; };
